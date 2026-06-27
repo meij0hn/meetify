@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* ===========================================================
+   Meetify — Clean Corporate theme
+   Palette: slate (netral) + indigo (aksen). No glass.
+   =========================================================== */
+:root {
+  --background: #f8fafc; /* slate-50  */
+  --surface: #ffffff;
+  --foreground: #0f172a; /* slate-900 */
+  --muted: #64748b; /* slate-500 */
+  --border: #e2e8f0; /* slate-200 */
+  --accent: #4f46e5; /* indigo-600 */
+  --accent-hover: #4338ca; /* indigo-700 */
+  --success: #16a34a; /* green-600 */
+  --danger: #dc2626; /* red-600   */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar halus ala corporate */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}

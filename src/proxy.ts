@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, verifySession } from "@/lib/session";
+
+export async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const isApi = pathname.startsWith("/api");
+  const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+
+  // Halaman login: pengguna yang sudah masuk diarahkan ke dashboard
+  if (pathname === "/login") {
+    return session
+      ? NextResponse.redirect(new URL("/", req.url))
+      : NextResponse.next();
+  }
+
+  // Belum login → blokir
+  if (!session) {
+    return isApi
+      ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      : NextResponse.redirect(new URL("/login", req.url));
+  }
+
+  // Zona khusus admin:
+  //  - halaman manajemen ruangan (/rooms)
+  //  - halaman & API laporan (/reports, /api/reports)
+  //  - perubahan data ruangan (POST/PUT/DELETE /api/rooms); GET tetap boleh
+  //    karena booker butuh daftar ruangan untuk membuat booking.
+  const adminPage =
+    pathname === "/rooms" ||
+    pathname.startsWith("/rooms/") ||
+    pathname === "/reports" ||
+    pathname.startsWith("/reports/");
+  const adminApi =
+    (pathname.startsWith("/api/rooms") && req.method !== "GET") ||
+    pathname.startsWith("/api/reports");
+
+  if ((adminPage || adminApi) && session.role !== "admin") {
+    return isApi
+      ? NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      : NextResponse.redirect(new URL("/", req.url));
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  // jalankan di semua rute kecuali aset statis & endpoint auth
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg$|api/auth).*)"],
+};
