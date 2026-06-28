@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 // Catatan: dipakai konvensi `middleware.ts` (Edge runtime), bukan `proxy.ts`.
 // Di Next 16 `proxy.ts` selalu berjalan di Node.js runtime, sedangkan
@@ -9,6 +10,20 @@ import { SESSION_COOKIE, verifySession } from "@/lib/session";
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith("/api");
+
+  // Rate limit semua endpoint /api (per IP) sebelum proses lebih lanjut.
+  // Catatan: /api/auth dikecualikan dari matcher di bawah & punya limiter
+  // sendiri yang lebih ketat di route handler-nya.
+  if (isApi) {
+    const allowed = await checkRateLimit("RATE_LIMIT_API", `api:${clientIp(req)}`);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Terlalu banyak request. Coba lagi sebentar." },
+        { status: 429 },
+      );
+    }
+  }
+
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
 
   // Halaman login: pengguna yang sudah masuk diarahkan ke dashboard

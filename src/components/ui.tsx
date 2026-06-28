@@ -2,6 +2,7 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
+  Ref,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
@@ -11,6 +12,8 @@ import { cn } from "@/lib/utils";
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md";
+  // React 19: ref adalah prop biasa, tapi tetap perlu dideklarasikan di tipe.
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, startOfMonth } from "date-fns";
 import {
-  Badge,
   Card,
   EmptyState,
   Label,

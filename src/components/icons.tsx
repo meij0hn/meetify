@@ -96,6 +96,14 @@ export function PencilIcon(p: IconProps) {
   );
 }
 
+export function MenuIcon(p: IconProps) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M3 6h18M3 12h18M3 18h18" />
+    </svg>
+  );
+}
+
 export function XIcon(p: IconProps) {
   return (
     <svg {...base} {...p}>

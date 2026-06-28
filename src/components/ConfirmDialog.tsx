@@ -7,7 +7,7 @@ import {
   Transition,
   TransitionChild,
 } from "@headlessui/react";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Button } from "./ui";
 import { AlertTriangleIcon } from "./icons";
 
@@ -35,6 +35,7 @@ export function ConfirmDialog({
   onClose,
 }: Props) {
   const [loading, setLoading] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
 
   async function handleConfirm() {
     setLoading(true);
@@ -48,7 +49,11 @@ export function ConfirmDialog({
 
   return (
     <Transition show={open} as={Fragment}>
-      <Dialog onClose={loading ? () => {} : onClose} className="relative z-50">
+      <Dialog
+        onClose={loading ? () => {} : onClose}
+        initialFocus={confirmRef}
+        className="relative z-50"
+      >
         <TransitionChild
           as={Fragment}
           enter="ease-out duration-200"
@@ -71,7 +76,15 @@ export function ConfirmDialog({
             leaveFrom="opacity-100 scale-100"
             leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-xl">
+            <DialogPanel
+              className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-xl"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !loading) {
+                  e.preventDefault();
+                  void handleConfirm();
+                }
+              }}
+            >
               <div className="flex gap-4">
                 <div
                   className={
@@ -102,6 +115,7 @@ export function ConfirmDialog({
                   {cancelLabel}
                 </Button>
                 <Button
+                  ref={confirmRef}
                   type="button"
                   variant={danger ? "danger" : "primary"}
                   onClick={handleConfirm}

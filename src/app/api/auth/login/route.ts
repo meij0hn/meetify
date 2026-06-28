@@ -8,9 +8,19 @@ import {
   signSession,
 } from "@/lib/session";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 /** POST /api/auth/login — { username, password } */
 export async function POST(req: Request) {
+  // Anti brute-force: batasi percobaan login per IP.
+  const allowed = await checkRateLimit("RATE_LIMIT_AUTH", `login:${clientIp(req)}`);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan login. Coba lagi nanti." },
+      { status: 429 },
+    );
+  }
+
   const { username, password } = (await req
     .json()
     .catch(() => ({}))) as { username?: string; password?: string };
@@ -58,6 +68,7 @@ export async function POST(req: Request) {
   const res = NextResponse.json({ ok: true, role: user.role });
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE,

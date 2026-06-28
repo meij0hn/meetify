@@ -9,4 +9,6 @@ interface CloudflareEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   AUTH_SECRET: string;
+  RATE_LIMIT_API: RateLimit;
+  RATE_LIMIT_AUTH: RateLimit;
 }

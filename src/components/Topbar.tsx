@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SessionUser } from "@/lib/session";
+import { MobileNav } from "./Sidebar";
 
 function initials(name: string): string {
   return name
@@ -62,6 +63,7 @@ export function Topbar({ user }: { user: SessionUser }) {
   return (
     <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-6 lg:px-8">
       <div className="flex items-center gap-2 md:hidden">
+        <MobileNav role={user.role} />
         <Image src="/meetify.svg" alt="Meetify" width={28} height={28} />
         <span className="text-lg font-semibold tracking-tight">Meetify</span>
       </div>

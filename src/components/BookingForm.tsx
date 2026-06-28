@@ -9,7 +9,7 @@ import {
 } from "@headlessui/react";
 import { Fragment, useEffect, useState } from "react";
 import { format } from "date-fns";
-import { Button, FieldError, Input, Label, Select, Textarea } from "./ui";
+import { Button, Input, Label, Select, Textarea } from "./ui";
 import { XIcon } from "./icons";
 import { OFFICE_END_HOUR, OFFICE_START_HOUR } from "@/lib/time";
 import type { BookingDTO, RoomDTO, UserDTO } from "@/lib/types";
@@ -53,6 +53,9 @@ export function BookingForm({
 }: Props) {
   const [roomId, setRoomId] = useState("");
   const [userId, setUserId] = useState("");
+  // mode input PIC: pilih dari dropdown atau ketik nama baru (free-text)
+  const [picNewMode, setPicNewMode] = useState(false);
+  const [picName, setPicName] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState("");
@@ -65,6 +68,8 @@ export function BookingForm({
   useEffect(() => {
     if (!open) return;
     setError("");
+    setPicNewMode(false);
+    setPicName("");
     if (editing) {
       const s = isoToParts(editing.startTime);
       const e = isoToParts(editing.endTime);
@@ -91,7 +96,11 @@ export function BookingForm({
     setError("");
 
     if (!roomId) return setError("Pilih ruangan terlebih dahulu.");
-    if (!userId) return setError("Pilih PIC terlebih dahulu.");
+    if (picNewMode) {
+      if (!picName.trim()) return setError("Nama PIC wajib diisi.");
+    } else if (!userId) {
+      return setError("Pilih PIC terlebih dahulu.");
+    }
     if (!title.trim()) return setError("Judul meeting wajib diisi.");
 
     const startMin = toMinutes(start);
@@ -113,6 +122,25 @@ export function BookingForm({
 
     setSaving(true);
     try {
+      // PIC free-text: buat user baru dulu agar muncul di dropdown lain kali
+      let resolvedUserId = Number(userId);
+      if (picNewMode) {
+        const ures = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: picName.trim() }),
+        });
+        if (!ures.ok) {
+          const data = (await ures.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          setError(data.error ?? "Gagal menambah PIC baru.");
+          return;
+        }
+        const newUser = (await ures.json()) as { id: number };
+        resolvedUserId = newUser.id;
+      }
+
       const url = editing ? `/api/bookings/${editing.id}` : "/api/bookings";
       const method = editing ? "PUT" : "POST";
       const res = await fetch(url, {
@@ -120,7 +148,7 @@ export function BookingForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roomId: Number(roomId),
-          userId: Number(userId),
+          userId: resolvedUserId,
           title,
           description,
           startTime,
@@ -207,21 +235,43 @@ export function BookingForm({
                     </Select>
                   </div>
                   <div>
-                    <Label>PIC</Label>
-                    <Select
-                      value={userId}
-                      onChange={(e) => { 
-                        setUserId(e.target.value)
-                      }
-                      }
-                    >
-                      <option value="">Pilih PIC…</option>
-                      {users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </Select>
+                    <div className="flex items-center justify-between">
+                      <Label>PIC</Label>
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-accent hover:underline"
+                        onClick={() => {
+                          if (picNewMode) {
+                            setPicNewMode(false);
+                            setPicName("");
+                          } else {
+                            setPicNewMode(true);
+                            setUserId("");
+                          }
+                        }}
+                      >
+                        {picNewMode ? "Pilih dari daftar" : "+ PIC baru"}
+                      </button>
+                    </div>
+                    {picNewMode ? (
+                      <Input
+                        value={picName}
+                        onChange={(e) => setPicName(e.target.value)}
+                        placeholder="Ketik nama PIC baru"
+                      />
+                    ) : (
+                      <Select
+                        value={userId}
+                        onChange={(e) => setUserId(e.target.value)}
+                      >
+                        <option value="">Pilih PIC…</option>
+                        {users.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
                   </div>
                 </div>
 

@@ -34,6 +34,7 @@ export const users = sqliteTable("users", {
   role: text("role", { enum: ["admin", "booker"] })
     .notNull()
     .default("booker"),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
 });
 
 export type UserRole = "admin" | "booker";
