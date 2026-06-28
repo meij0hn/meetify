@@ -34,7 +34,7 @@ export default function ReportRoomPage() {
     const params = new URLSearchParams({ from, to });
     const data: RoomReportRow[] = await fetch(
       `/api/reports/rooms?${params.toString()}`,
-    ).then((x) => x.json());
+    ).then((x) => x.json() as Promise<RoomReportRow[]>);
     setReport(data);
     setLoading(false);
   }, [from, to]);

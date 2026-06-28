@@ -7,14 +7,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:push": "drizzle-kit push",
-    "db:seed": "tsx src/db/seed.ts",
-    "db:migrate-passwords": "tsx src/db/migrate-passwords.ts",
-    "db:studio": "drizzle-kit studio"
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:seed:gen": "node --env-file=.env.local --import tsx ./scripts/gen-seed.ts",
+    "db:migrate:local": "wrangler d1 migrations apply meetify-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply meetify-db --remote",
+    "db:seed:local": "wrangler d1 execute meetify-db --local --file=drizzle/seed.sql",
+    "db:seed:remote": "wrangler d1 execute meetify-db --remote --file=drizzle/seed.sql"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
-    "better-sqlite3": "^12.11.1",
+    "@opennextjs/cloudflare": "^1.20.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
@@ -24,8 +29,8 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260627.1",
     "@tailwindcss/postcss": "^4",
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -34,6 +39,7 @@
     "eslint-config-next": "16.2.9",
     "tailwindcss": "^4",
     "tsx": "^4.22.4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.105.0"
   }
 }

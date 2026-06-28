@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { rooms } from "@/db/schema";
 import { roomSchema } from "@/lib/validators";
 
@@ -18,7 +18,8 @@ export async function PUT(req: Request, { params }: Params) {
     );
   }
   const d = parsed.data;
-  const [updated] = db
+  const db = getDb();
+  const [updated] = await db
     .update(rooms)
     .set({
       name: d.name,
@@ -40,6 +41,7 @@ export async function PUT(req: Request, { params }: Params) {
 
 export async function DELETE(_req: Request, { params }: Params) {
   const { id } = await params;
-  db.delete(rooms).where(eq(rooms.id, Number(id))).run();
+  const db = getDb();
+  await db.delete(rooms).where(eq(rooms.id, Number(id))).run();
   return NextResponse.json({ ok: true });
 }

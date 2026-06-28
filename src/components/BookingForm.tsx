@@ -128,7 +128,7 @@ export function BookingForm({
         }),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
         setError(data.error ?? "Gagal menyimpan booking.");
         return;
       }

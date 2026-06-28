@@ -21,9 +21,11 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     const [r, u, b] = await Promise.all([
-      fetch("/api/rooms").then((x) => x.json()),
-      fetch("/api/users").then((x) => x.json()),
-      fetch(`/api/bookings?date=${today}`).then((x) => x.json()),
+      fetch("/api/rooms").then((x) => x.json() as Promise<RoomDTO[]>),
+      fetch("/api/users").then((x) => x.json() as Promise<UserDTO[]>),
+      fetch(`/api/bookings?date=${today}`).then(
+        (x) => x.json() as Promise<BookingDTO[]>,
+      ),
     ]);
     setRooms(r);
     setUsers(u);

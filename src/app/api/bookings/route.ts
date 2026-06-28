@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, asc, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { bookings, rooms, users } from "@/db/schema";
 import { bookingSchema } from "@/lib/validators";
 import { isOverlap } from "@/lib/time";
@@ -11,7 +11,8 @@ export async function GET(req: Request) {
   const date = searchParams.get("date"); // YYYY-MM-DD (lokal)
   const roomId = searchParams.get("roomId");
 
-  const rows = db
+  const db = getDb();
+  const rows = await db
     .select({
       id: bookings.id,
       roomId: bookings.roomId,
@@ -57,9 +58,10 @@ export async function POST(req: Request) {
     );
   }
   const d = parsed.data;
+  const db = getDb();
 
   // cek bentrok di ruangan yang sama (hanya status confirmed)
-  const existing = db
+  const existing = await db
     .select()
     .from(bookings)
     .where(
@@ -79,7 +81,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const [created] = db
+  const [created] = await db
     .insert(bookings)
     .values({
       roomId: d.roomId,

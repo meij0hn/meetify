@@ -98,7 +98,7 @@ export default function ReportBookingPage() {
 
   useEffect(() => {
     fetch("/api/rooms")
-      .then((x) => x.json())
+      .then((x) => x.json() as Promise<RoomDTO[]>)
       .then(setRooms);
   }, []);
 
@@ -108,7 +108,7 @@ export default function ReportBookingPage() {
     if (roomId) params.set("roomId", roomId);
     const data: BookingReport = await fetch(
       `/api/reports/bookings?${params.toString()}`,
-    ).then((x) => x.json());
+    ).then((x) => x.json() as Promise<BookingReport>);
     setReport(data);
     setLoading(false);
   }, [from, to, roomId]);

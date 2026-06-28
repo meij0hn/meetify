@@ -29,7 +29,7 @@ export default function RoomsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const r = await fetch("/api/rooms").then((x) => x.json());
+    const r = await fetch("/api/rooms").then((x) => x.json() as Promise<RoomDTO[]>);
     setRooms(r);
     setLoading(false);
   }, []);

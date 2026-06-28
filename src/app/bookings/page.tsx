@@ -36,8 +36,8 @@ export default function BookingsPage() {
 
   const loadMeta = useCallback(async () => {
     const [r, u] = await Promise.all([
-      fetch("/api/rooms").then((x) => x.json()),
-      fetch("/api/users").then((x) => x.json()),
+      fetch("/api/rooms").then((x) => x.json() as Promise<RoomDTO[]>),
+      fetch("/api/users").then((x) => x.json() as Promise<UserDTO[]>),
     ]);
     setRooms(r);
     setUsers(u);
@@ -45,7 +45,9 @@ export default function BookingsPage() {
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
-    const b = await fetch(`/api/bookings?date=${date}`).then((x) => x.json());
+    const b = await fetch(`/api/bookings?date=${date}`).then(
+      (x) => x.json() as Promise<BookingDTO[]>,
+    );
     setBookings(b);
     setLoading(false);
   }, [date]);

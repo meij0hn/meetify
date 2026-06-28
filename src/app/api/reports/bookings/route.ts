@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { bookings, rooms, users } from "@/db/schema";
 import { durationMinutes } from "@/lib/time";
 import type { BookingDTO } from "@/lib/types";
@@ -16,7 +16,7 @@ function dateKey(iso: string): string {
 /**
  * GET /api/reports/bookings?from=YYYY-MM-DD&to=YYYY-MM-DD&roomId=1&status=confirmed
  * Mengembalikan seluruh booking (semua status) dalam rentang tanggal + ringkasan.
- * Khusus admin (lihat proxy.ts).
+ * Khusus admin (lihat middleware.ts).
  */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -25,7 +25,8 @@ export async function GET(req: Request) {
   const roomId = searchParams.get("roomId");
   const status = searchParams.get("status"); // confirmed | cancelled | all
 
-  const rows = db
+  const db = getDb();
+  const rows = await db
     .select({
       id: bookings.id,
       roomId: bookings.roomId,

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { bookings, rooms } from "@/db/schema";
 import { durationMinutes } from "@/lib/time";
 import type { RoomReportRow } from "@/lib/types";
@@ -16,15 +16,16 @@ function dateKey(iso: string): string {
 /**
  * GET /api/reports/rooms?from=YYYY-MM-DD&to=YYYY-MM-DD
  * Mengembalikan agregat pemakaian per ruangan dalam rentang tanggal.
- * Semua ruangan ditampilkan walau tanpa booking. Khusus admin (lihat proxy.ts).
+ * Semua ruangan ditampilkan walau tanpa booking. Khusus admin (lihat middleware.ts).
  */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const from = searchParams.get("from"); // YYYY-MM-DD (lokal), inklusif
   const to = searchParams.get("to"); // YYYY-MM-DD (lokal), inklusif
 
-  const roomRows = db.select().from(rooms).orderBy(asc(rooms.name)).all();
-  const bookingRows = db
+  const db = getDb();
+  const roomRows = await db.select().from(rooms).orderBy(asc(rooms.name)).all();
+  const bookingRows = await db
     .select({
       roomId: bookings.roomId,
       startTime: bookings.startTime,

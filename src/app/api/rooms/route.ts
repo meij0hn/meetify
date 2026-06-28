@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { rooms } from "@/db/schema";
 import { roomSchema } from "@/lib/validators";
 
 export async function GET() {
-  const rows = db.select().from(rooms).orderBy(asc(rooms.name)).all();
+  const db = getDb();
+  const rows = await db.select().from(rooms).orderBy(asc(rooms.name)).all();
   const data = rows.map((r) => ({
     ...r,
     facilities: JSON.parse(r.facilities) as string[],
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
     );
   }
   const d = parsed.data;
-  const [created] = db
+  const db = getDb();
+  const [created] = await db
     .insert(rooms)
     .values({
       name: d.name,

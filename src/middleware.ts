@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
-export async function proxy(req: NextRequest) {
+// Catatan: dipakai konvensi `middleware.ts` (Edge runtime), bukan `proxy.ts`.
+// Di Next 16 `proxy.ts` selalu berjalan di Node.js runtime, sedangkan
+// Cloudflare Workers (via @opennextjs/cloudflare) hanya mendukung middleware
+// Edge. File ini wajib memakai API yang Edge-safe (Web Crypto di session.ts).
+
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith("/api");
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);

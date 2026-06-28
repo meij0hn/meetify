@@ -78,7 +78,7 @@ export function RoomForm({ open, onClose, onSaved, editing }: Props) {
         }),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
         setError(data.error ?? "Gagal menyimpan ruangan.");
         return;
       }

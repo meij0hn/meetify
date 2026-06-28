@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq, ne } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { bookings } from "@/db/schema";
 import { bookingSchema } from "@/lib/validators";
 import { isOverlap } from "@/lib/time";
@@ -20,8 +20,9 @@ export async function PUT(req: Request, { params }: Params) {
     );
   }
   const d = parsed.data;
+  const db = getDb();
 
-  const others = db
+  const others = await db
     .select()
     .from(bookings)
     .where(
@@ -43,7 +44,7 @@ export async function PUT(req: Request, { params }: Params) {
     );
   }
 
-  const [updated] = db
+  const [updated] = await db
     .update(bookings)
     .set({
       roomId: d.roomId,
@@ -66,6 +67,7 @@ export async function PUT(req: Request, { params }: Params) {
 /** DELETE — hapus / cancel booking */
 export async function DELETE(_req: Request, { params }: Params) {
   const { id } = await params;
-  db.delete(bookings).where(eq(bookings.id, Number(id))).run();
+  const db = getDb();
+  await db.delete(bookings).where(eq(bookings.id, Number(id))).run();
   return NextResponse.json({ ok: true });
 }
