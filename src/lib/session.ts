@@ -21,13 +21,13 @@ const SECRET = process.env.AUTH_SECRET ?? "meetify-dev-secret-change-me";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-function b64urlEncode(bytes: Uint8Array): string {
+export function b64urlEncode(bytes: Uint8Array): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function b64urlDecode(str: string): Uint8Array {
+export function b64urlDecode(str: string): Uint8Array {
   const norm = str.replace(/-/g, "+").replace(/_/g, "/");
   const bin = atob(norm);
   const bytes = new Uint8Array(bin.length);
@@ -35,7 +35,8 @@ function b64urlDecode(str: string): Uint8Array {
   return bytes;
 }
 
-async function hmac(payload: string): Promise<string> {
+/** HMAC-SHA256 atas `payload`, dikembalikan sebagai b64url string. */
+export async function hmac(payload: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
     enc.encode(SECRET),

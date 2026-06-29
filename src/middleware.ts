@@ -11,6 +11,13 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith("/api");
 
+  // Halaman share publik: dapat diakses tanpa login (akses dijaga oleh token
+  // bertanda-tangan di halaman itu sendiri). Catatan: POST /api/share tetap
+  // terproteksi karena hanya path `/share/...` yang di-whitelist di sini.
+  if (pathname.startsWith("/share/")) {
+    return NextResponse.next();
+  }
+
   // Rate limit semua endpoint /api (per IP) sebelum proses lebih lanjut.
   // Catatan: /api/auth dikecualikan dari matcher di bawah & punya limiter
   // sendiri yang lebih ketat di route handler-nya.

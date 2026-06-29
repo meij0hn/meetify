@@ -6,7 +6,14 @@ import { Button, Card, PageHeader } from "@/components/ui";
 import { RoomCard } from "@/components/RoomCard";
 import { ScheduleTimeline } from "@/components/ScheduleTimeline";
 import { BookingForm } from "@/components/BookingForm";
-import { CalendarIcon, ClockIcon, DoorIcon, PlusIcon } from "@/components/icons";
+import { ShareDialog } from "@/components/ShareDialog";
+import {
+  CalendarIcon,
+  ClockIcon,
+  DoorIcon,
+  PlusIcon,
+  ShareIcon,
+} from "@/components/icons";
 import type { BookingDTO, RoomDTO, UserDTO } from "@/lib/types";
 
 export default function DashboardPage() {
@@ -17,6 +24,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [defaultRoomId, setDefaultRoomId] = useState<number | undefined>();
 
   const load = useCallback(async () => {
@@ -61,9 +69,14 @@ export default function DashboardPage() {
         title="Dashboard"
         description="Pantau status & jadwal ruang meeting hari ini"
         action={
-          <Button onClick={() => openBooking()}>
-            <PlusIcon className="h-4 w-4" /> Booking Ruangan
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setShareOpen(true)}>
+              <ShareIcon className="h-4 w-4" /> Bagikan
+            </Button>
+            <Button onClick={() => openBooking()}>
+              <PlusIcon className="h-4 w-4" /> Booking Ruangan
+            </Button>
+          </div>
         }
       />
 
@@ -123,6 +136,8 @@ export default function DashboardPage() {
         defaultRoomId={defaultRoomId}
         defaultDate={today}
       />
+
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
   );
 }
