@@ -4,7 +4,15 @@ import { OFFICE_END_HOUR, OFFICE_START_HOUR } from "./time";
 /** menit lokal sejak tengah malam dari sebuah ISO string */
 function localMinutes(iso: string): number {
   const d = new Date(iso);
-  return d.getHours() * 60 + d.getMinutes();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  }).formatToParts(d);
+  const hour = Number(parts.find(p => p.type === "hour")?.value);
+  const minute = Number(parts.find(p => p.type === "minute")?.value);
+  return hour * 60 + minute;
 }
 
 export const roomSchema = z.object({
@@ -37,10 +45,16 @@ export const bookingSchema = z
       localMinutes(d.startTime) >= OFFICE_START_HOUR * 60 &&
       localMinutes(d.endTime) <= OFFICE_END_HOUR * 60,
     {
-      message: `Booking hanya dalam jam operasional ${String(OFFICE_START_HOUR).padStart(2, "0")}:00–${String(OFFICE_END_HOUR).padStart(2, "0")}:00`,
+      message: `Booking hanya dalam jam operasional ${String(OFFICE_START_HOUR).padStart(2, "0")}:00–${String(OFFICE_END_HOUR).padStart(2, "0")}:00
+      `,
       path: ["startTime"],
     },
   );
 
+export const cancelBookingSchema = z.object({
+  reason: z.string().max(200, "Alasan maksimal 200 karakter").default(""),
+});
+
 export type RoomInput = z.infer<typeof roomSchema>;
 export type BookingInput = z.infer<typeof bookingSchema>;
+export type CancelBookingInput = z.infer<typeof cancelBookingSchema>;

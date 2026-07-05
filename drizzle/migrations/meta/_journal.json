@@ -15,6 +15,13 @@
       "when": 1782656146213,
       "tag": "0001_previous_boomer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1782945840894,
+      "tag": "0002_rare_deathstrike",
+      "breakpoints": true
     }
   ]
 }

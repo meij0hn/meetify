@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, startOfMonth } from "date-fns";
 import {
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -18,6 +19,11 @@ import {
 } from "@/components/icons";
 import { fmtDate, fmtRange } from "@/lib/time";
 import type { BookingDTO, BookingReport, RoomDTO } from "@/lib/types";
+
+const STATUS_LABEL: Record<BookingDTO["status"], string> = {
+  confirmed: "Terkonfirmasi",
+  cancelled: "Dibatalkan",
+};
 
 function fmtHours(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -40,7 +46,15 @@ function escapeCell(value: string): string {
  * sebagai spreadsheet) — tanpa dependency tambahan.
  */
 function downloadExcel(rows: BookingDTO[], fileName: string) {
-  const headers = ["Judul", "Ruangan", "Pemesan", "Tanggal", "Waktu", "Catatan"];
+  const headers = [
+    "Judul",
+    "Ruangan",
+    "Pemesan",
+    "Tanggal",
+    "Waktu",
+    "Status",
+    "Catatan",
+  ];
   const cellStyle = "border:0.5pt solid #000;padding:4px;";
   const head = `<tr>${headers
     .map(
@@ -56,7 +70,10 @@ function downloadExcel(rows: BookingDTO[], fileName: string) {
         b.userName ?? "",
         fmtDate(b.startTime),
         fmtRange(b.startTime, b.endTime),
-        b.description ?? "",
+        STATUS_LABEL[b.status],
+        b.status === "cancelled" && b.cancelReason
+          ? `Dibatalkan: ${b.cancelReason}`
+          : b.description ?? "",
       ];
       return `<tr>${cells
         .map((c) => `<td style="${cellStyle}">${escapeCell(String(c))}</td>`)
@@ -95,6 +112,7 @@ export default function ReportBookingPage() {
   );
   const [to, setTo] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [roomId, setRoomId] = useState("");
+  const [status, setStatus] = useState("all");
 
   useEffect(() => {
     fetch("/api/rooms")
@@ -104,14 +122,14 @@ export default function ReportBookingPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const params = new URLSearchParams({ from, to, status: "confirmed" });
+    const params = new URLSearchParams({ from, to, status });
     if (roomId) params.set("roomId", roomId);
     const data: BookingReport = await fetch(
       `/api/reports/bookings?${params.toString()}`,
     ).then((x) => x.json() as Promise<BookingReport>);
     setReport(data);
     setLoading(false);
-  }, [from, to, roomId]);
+  }, [from, to, roomId, status]);
 
   useEffect(() => {
     load();
@@ -119,7 +137,8 @@ export default function ReportBookingPage() {
 
   const stats = useMemo(() => {
     const s = report?.summary;
-    const total = s?.confirmed ?? 0;
+    const total = s?.total ?? 0;
+    const confirmed = s?.confirmed ?? 0;
     const minutes = s?.totalMinutes ?? 0;
     return [
       { label: "Total Booking", value: total, icon: CalendarIcon },
@@ -130,7 +149,7 @@ export default function ReportBookingPage() {
       },
       {
         label: "Rata-rata Durasi",
-        value: fmtHours(total > 0 ? Math.round(minutes / total) : 0),
+        value: fmtHours(confirmed > 0 ? Math.round(minutes / confirmed) : 0),
         icon: ChartBarIcon,
       },
     ];
@@ -160,7 +179,7 @@ export default function ReportBookingPage() {
 
       {/* Filter */}
       <Card className="mb-6 p-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Label htmlFor="from">Dari Tanggal</Label>
             <input
@@ -196,6 +215,18 @@ export default function ReportBookingPage() {
                   {r.name}
                 </option>
               ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="status">Status</Label>
+            <Select
+              id="status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <option value="all">Semua Status</option>
+              <option value="confirmed">Terkonfirmasi</option>
+              <option value="cancelled">Dibatalkan</option>
             </Select>
           </div>
         </div>
@@ -238,6 +269,7 @@ export default function ReportBookingPage() {
                   <th className="px-4 py-3">Pemesan</th>
                   <th className="px-4 py-3">Tanggal</th>
                   <th className="px-4 py-3">Waktu</th>
+                  <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,6 +296,21 @@ export default function ReportBookingPage() {
                     </td>
                     <td className="px-4 py-3 tabular-nums text-muted">
                       {fmtRange(b.startTime, b.endTime)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        title={
+                          b.status === "cancelled" && b.cancelReason
+                            ? b.cancelReason
+                            : undefined
+                        }
+                      >
+                        <Badge
+                          tone={b.status === "cancelled" ? "danger" : "success"}
+                        >
+                          {STATUS_LABEL[b.status]}
+                        </Badge>
+                      </span>
                     </td>
                   </tr>
                 ))}

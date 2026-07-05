@@ -8,15 +8,24 @@ import {
   TransitionChild,
 } from "@headlessui/react";
 import { Fragment, useEffect, useState } from "react";
+import { format, parseISO } from "date-fns";
+import { id as localeId } from "date-fns/locale";
 import { Button, Input } from "./ui";
 import { ShareIcon } from "./icons";
 
 type Props = {
   open: boolean;
   onClose: () => void;
+  /** tanggal timeline yang dibagikan (yyyy-MM-dd) */
+  date?: string;
 };
 
-export function ShareDialog({ open, onClose }: Props) {
+export function ShareDialog({ open, onClose, date }: Props) {
+  const dateLabel = date
+    ? format(parseISO(`${date}T00:00:00`), "EEEE, d MMMM yyyy", {
+        locale: localeId,
+      })
+    : null;
   const [loading, setLoading] = useState(true);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +42,11 @@ export function ShareDialog({ open, onClose }: Props) {
 
     (async () => {
       try {
-        const res = await fetch("/api/share", { method: "POST" });
+        const res = await fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date }),
+        });
         if (!res.ok) throw new Error("Gagal membuat link");
         const data = (await res.json()) as { url: string };
         if (active) setUrl(`${window.location.origin}${data.url}`);
@@ -47,7 +60,7 @@ export function ShareDialog({ open, onClose }: Props) {
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, date]);
 
   async function copy() {
     try {
@@ -91,11 +104,12 @@ export function ShareDialog({ open, onClose }: Props) {
                 </div>
                 <div className="min-w-0">
                   <DialogTitle className="text-base font-semibold text-foreground">
-                    Bagikan Timeline Hari Ini
+                    Bagikan Timeline
                   </DialogTitle>
                   <p className="mt-1 text-sm text-muted">
-                    Siapa pun dengan link ini dapat melihat jadwal hari ini
-                    tanpa perlu login. Link berlaku 1 hari.
+                    Siapa pun dengan link ini dapat melihat jadwal
+                    {dateLabel ? ` ${dateLabel}` : " hari ini"} tanpa perlu
+                    login. Link berlaku 1 hari.
                   </p>
                 </div>
               </div>

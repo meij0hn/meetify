@@ -36,6 +36,8 @@ export async function GET(req: Request) {
       startTime: bookings.startTime,
       endTime: bookings.endTime,
       status: bookings.status,
+      cancelReason: bookings.cancelReason,
+      cancelledAt: bookings.cancelledAt,
       roomName: rooms.name,
       roomColor: rooms.color,
       userName: users.name,

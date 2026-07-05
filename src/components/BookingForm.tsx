@@ -1,6 +1,11 @@
 "use client";
 
 import {
+  Combobox,
+  ComboboxButton,
+  ComboboxInput,
+  ComboboxOption,
+  ComboboxOptions,
   Dialog,
   DialogPanel,
   DialogTitle,
@@ -9,8 +14,9 @@ import {
 } from "@headlessui/react";
 import { Fragment, useEffect, useState } from "react";
 import { format } from "date-fns";
-import { Button, Input, Label, Select, Textarea } from "./ui";
-import { XIcon } from "./icons";
+import { Button, Input, Label, Select, Textarea, fieldBase } from "./ui";
+import { cn } from "@/lib/utils";
+import { CheckIcon, ChevronDownIcon, XIcon } from "./icons";
 import { OFFICE_END_HOUR, OFFICE_START_HOUR } from "@/lib/time";
 import type { BookingDTO, RoomDTO, UserDTO } from "@/lib/types";
 
@@ -21,6 +27,15 @@ function toMinutes(hhmm: string): number {
 }
 
 const fmtHour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+/** "YYYY-MM-DD" + "HH:mm" -> ISO dengan offset timezone (default GMT+7) */
+function toISOWithTimezone(dateStr: string, timeStr: string, offset = 7): string {
+  const sign = offset >= 0 ? "+" : "-";
+  const abs = Math.abs(offset);
+  const hh = String(Math.trunc(abs)).padStart(2, "0");
+  const mm = String(Math.round((abs - Math.trunc(abs)) * 60)).padStart(2, "0");
+  return `${dateStr}T${timeStr}:00.000${sign}${hh}:${mm}`;
+}
 
 type Props = {
   open: boolean;
@@ -52,10 +67,9 @@ export function BookingForm({
   defaultDate,
 }: Props) {
   const [roomId, setRoomId] = useState("");
-  const [userId, setUserId] = useState("");
-  // mode input PIC: pilih dari dropdown atau ketik nama baru (free-text)
-  const [picNewMode, setPicNewMode] = useState(false);
-  const [picName, setPicName] = useState("");
+  // PIC autocomplete: user terpilih dari daftar (null jika mengetik nama baru)
+  const [pic, setPic] = useState<UserDTO | null>(null);
+  const [picQuery, setPicQuery] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState("");
@@ -68,13 +82,13 @@ export function BookingForm({
   useEffect(() => {
     if (!open) return;
     setError("");
-    setPicNewMode(false);
-    setPicName("");
     if (editing) {
       const s = isoToParts(editing.startTime);
       const e = isoToParts(editing.endTime);
+      const u = users.find((x) => x.id === editing.userId) ?? null;
       setRoomId(String(editing.roomId));
-      setUserId(String(editing.userId));
+      setPic(u);
+      setPicQuery(u?.name ?? "");
       setTitle(editing.title);
       setDescription(editing.description);
       setDate(s.date);
@@ -82,25 +96,23 @@ export function BookingForm({
       setEnd(e.time);
     } else {
       setRoomId(defaultRoomId ? String(defaultRoomId) : "");
-      setUserId("");
+      setPic(null);
+      setPicQuery("");
       setTitle("");
       setDescription("");
       setDate(defaultDate ?? format(new Date(), "yyyy-MM-dd"));
       setStart("09:00");
       setEnd("10:00");
     }
-  }, [open, editing, defaultRoomId, defaultDate]);
+  }, [open, editing, defaultRoomId, defaultDate, users]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
     if (!roomId) return setError("Pilih ruangan terlebih dahulu.");
-    if (picNewMode) {
-      if (!picName.trim()) return setError("Nama PIC wajib diisi.");
-    } else if (!userId) {
-      return setError("Pilih PIC terlebih dahulu.");
-    }
+    const picNameTrim = picQuery.trim();
+    if (!pic && !picNameTrim) return setError("Pilih atau ketik nama PIC.");
     if (!title.trim()) return setError("Judul meeting wajib diisi.");
 
     const startMin = toMinutes(start);
@@ -117,18 +129,27 @@ export function BookingForm({
       );
     }
 
-    const startTime = new Date(`${date}T${start}:00`).toISOString();
-    const endTime = new Date(`${date}T${end}:00`).toISOString();
+    const startTime = toISOWithTimezone(date, start);
+    const endTime = toISOWithTimezone(date, end);
 
     setSaving(true);
     try {
-      // PIC free-text: buat user baru dulu agar muncul di dropdown lain kali
-      let resolvedUserId = Number(userId);
-      if (picNewMode) {
+      // Resolusi PIC: pakai user terpilih; jika nama diketik & belum ada,
+      // buat user baru agar muncul di daftar lain kali.
+      let resolvedUserId: number;
+      const existing =
+        pic ??
+        users.find(
+          (u) => u.name.toLowerCase() === picNameTrim.toLowerCase(),
+        ) ??
+        null;
+      if (existing) {
+        resolvedUserId = existing.id;
+      } else {
         const ures = await fetch("/api/users", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: picName.trim() }),
+          body: JSON.stringify({ name: picNameTrim }),
         });
         if (!ures.ok) {
           const data = (await ures.json().catch(() => ({}))) as {
@@ -166,6 +187,12 @@ export function BookingForm({
       setSaving(false);
     }
   }
+
+  const picQ = picQuery.trim().toLowerCase();
+  const filteredUsers = picQ
+    ? users.filter((u) => u.name.toLowerCase().includes(picQ))
+    : users;
+  const picExactMatch = users.some((u) => u.name.toLowerCase() === picQ);
 
   return (
     <Transition show={open} as={Fragment}>
@@ -220,11 +247,7 @@ export function BookingForm({
                     <Label>Ruangan</Label>
                     <Select
                       value={roomId}
-                      onChange={(e) => {
-                        setRoomId(e.target.value)
-                        console.log("TMJ:CHANGE")
-                      }
-                      }
+                      onChange={(e) => setRoomId(e.target.value)}
                     >
                       <option value="">Pilih ruangan…</option>
                       {rooms.map((r) => (
@@ -235,43 +258,59 @@ export function BookingForm({
                     </Select>
                   </div>
                   <div>
-                    <div className="flex items-center justify-between">
-                      <Label>PIC</Label>
-                      <button
-                        type="button"
-                        className="text-xs font-medium text-accent hover:underline"
-                        onClick={() => {
-                          if (picNewMode) {
-                            setPicNewMode(false);
-                            setPicName("");
-                          } else {
-                            setPicNewMode(true);
-                            setUserId("");
+                    <Label>PIC</Label>
+                    <Combobox
+                      value={pic}
+                      onChange={(u: UserDTO | null) => {
+                        setPic(u);
+                        if (u) setPicQuery(u.name);
+                      }}
+                      immediate
+                    >
+                      <div className="relative">
+                        <ComboboxInput
+                          className={cn(fieldBase, "pr-9")}
+                          placeholder="Cari atau ketik nama PIC…"
+                          autoComplete="off"
+                          displayValue={(u: UserDTO | null) =>
+                            u?.name ?? picQuery
                           }
-                        }}
-                      >
-                        {picNewMode ? "Pilih dari daftar" : "+ PIC baru"}
-                      </button>
-                    </div>
-                    {picNewMode ? (
-                      <Input
-                        value={picName}
-                        onChange={(e) => setPicName(e.target.value)}
-                        placeholder="Ketik nama PIC baru"
-                      />
-                    ) : (
-                      <Select
-                        value={userId}
-                        onChange={(e) => setUserId(e.target.value)}
-                      >
-                        <option value="">Pilih PIC…</option>
-                        {users.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.name}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
+                          onChange={(e) => {
+                            setPicQuery(e.target.value);
+                            setPic(null);
+                          }}
+                        />
+                        <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted">
+                          <ChevronDownIcon className="h-4 w-4" />
+                        </ComboboxButton>
+                        <ComboboxOptions className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-border bg-white py-1 text-sm shadow-lg focus:outline-none">
+                          {filteredUsers.map((u) => (
+                            <ComboboxOption
+                              key={u.id}
+                              value={u}
+                              className="group flex cursor-pointer items-center justify-between px-3 py-2 data-[focus]:bg-slate-100"
+                            >
+                              <span className="truncate">{u.name}</span>
+                              <CheckIcon className="hidden h-4 w-4 text-accent group-data-[selected]:block" />
+                            </ComboboxOption>
+                          ))}
+                          {picQuery.trim() && !picExactMatch && (
+                            <div className="px-3 py-2 text-xs text-muted">
+                              Simpan untuk menambah PIC baru:{" "}
+                              <span className="font-medium text-foreground">
+                                “{picQuery.trim()}”
+                              </span>
+                            </div>
+                          )}
+                          {filteredUsers.length === 0 &&
+                            !picQuery.trim() && (
+                              <div className="px-3 py-2 text-muted">
+                                Belum ada PIC.
+                              </div>
+                            )}
+                        </ComboboxOptions>
+                      </div>
+                    </Combobox>
                   </div>
                 </div>
 
@@ -289,7 +328,12 @@ export function BookingForm({
                     <Input
                       type="time"
                       value={start}
-                      onChange={(e) => setStart(e.target.value)}
+                      onChange={(e) => {
+                        setStart(e.target.value)
+                        console.log("START", e.target.value)
+                      }
+                        
+                      }
                     />
                   </div>
                   <div>
@@ -297,7 +341,10 @@ export function BookingForm({
                     <Input
                       type="time"
                       value={end}
-                      onChange={(e) => setEnd(e.target.value)}
+                      onChange={(e) => {
+                        setEnd(e.target.value)
+                        console.log("END", e.target.value)
+                      }}
                     />
                   </div>
                 </div>

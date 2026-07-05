@@ -25,6 +25,8 @@ export type BookingDTO = {
   startTime: string;
   endTime: string;
   status: "confirmed" | "cancelled";
+  cancelReason: string;
+  cancelledAt: string | null;
   roomName: string | null;
   roomColor: string | null;
   userName: string | null;

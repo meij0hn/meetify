@@ -9,6 +9,7 @@ import {
   EmptyState,
   Input,
   PageHeader,
+  Textarea,
 } from "@/components/ui";
 import { BookingForm } from "@/components/BookingForm";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -33,6 +34,7 @@ export default function BookingsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BookingDTO | null>(null);
   const [cancelTarget, setCancelTarget] = useState<BookingDTO | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
 
   const loadMeta = useCallback(async () => {
     const [r, u] = await Promise.all([
@@ -59,8 +61,12 @@ export default function BookingsPage() {
     loadBookings();
   }, [loadBookings]);
 
-  async function cancelBooking(id: number) {
-    await fetch(`/api/bookings/${id}`, { method: "DELETE" });
+  async function cancelBooking(id: number, reason: string) {
+    await fetch(`/api/bookings/${id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    });
     loadBookings();
   }
 
@@ -117,22 +123,29 @@ export default function BookingsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {bookings.map((b) => (
-            <Card key={b.id} className="flex items-center gap-4 p-4">
+          {bookings.map((b) => {
+            const isPast = new Date(b.endTime).getTime() < Date.now();
+            return (
+            <Card
+              key={b.id}
+              className="flex items-start gap-3 p-4 sm:items-center sm:gap-4"
+            >
               <div
-                className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg text-white"
+                className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg text-white sm:h-12 sm:w-12"
                 style={{ backgroundColor: b.roomColor ?? "#4f46e5" }}
               >
                 <ClockIcon className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <h3 className="truncate font-semibold text-foreground">
                     {b.title}
                   </h3>
-                  <Badge tone="neutral">{b.roomName}</Badge>
+                  <Badge tone="neutral" className="whitespace-nowrap">
+                    {b.roomName}
+                  </Badge>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                <div className="mt-1 flex flex-col gap-1 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
                   <span className="flex items-center gap-1">
                     <ClockIcon className="h-3.5 w-3.5" />
                     {fmtRange(b.startTime, b.endTime)}
@@ -143,7 +156,7 @@ export default function BookingsPage() {
                   </span>
                 </div>
               </div>
-              <div className="flex shrink-0 gap-1">
+              <div className="-mr-1 -mt-1 flex shrink-0 gap-1 sm:mr-0 sm:mt-0">
                 <Button
                   size="sm"
                   variant="ghost"
@@ -158,12 +171,19 @@ export default function BookingsPage() {
                   onClick={() => setCancelTarget(b)}
                   aria-label="Batalkan"
                   className="text-danger hover:bg-red-50"
+                  disabled={isPast}
+                  title={
+                    isPast
+                      ? "Booking sudah lewat, tidak bisa dibatalkan"
+                      : "Batalkan"
+                  }
                 >
                   <TrashIcon className="h-4 w-4" />
                 </Button>
               </div>
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -182,15 +202,31 @@ export default function BookingsPage() {
         title="Batalkan booking ini?"
         description={
           cancelTarget
-            ? `"${cancelTarget.title}" akan dihapus dari jadwal dan tidak bisa dikembalikan.`
+            ? `"${cancelTarget.title}" akan ditandai dibatalkan dan slot ruangan menjadi bebas.`
             : undefined
         }
         confirmLabel="Batalkan Booking"
         onConfirm={async () => {
-          if (cancelTarget) await cancelBooking(cancelTarget.id);
+          if (cancelTarget) await cancelBooking(cancelTarget.id, cancelReason);
         }}
-        onClose={() => setCancelTarget(null)}
-      />
+        onClose={() => {
+          setCancelTarget(null);
+          setCancelReason("");
+        }}
+      >
+        <label className="block text-sm font-medium text-foreground">
+          Alasan pembatalan{" "}
+          <span className="font-normal text-muted">(opsional)</span>
+        </label>
+        <Textarea
+          className="mt-1"
+          rows={2}
+          maxLength={200}
+          placeholder="Masukkan alasan pembatalan…"
+          value={cancelReason}
+          onChange={(e) => setCancelReason(e.target.value)}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

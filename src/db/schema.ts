@@ -58,6 +58,10 @@ export const bookings = sqliteTable("bookings", {
   status: text("status", { enum: ["confirmed", "cancelled"] })
     .notNull()
     .default("confirmed"),
+  // alasan pembatalan (kosong bila belum/tidak dibatalkan)
+  cancelReason: text("cancel_reason").notNull().default(""),
+  // waktu pembatalan ISO 8601, null bila belum dibatalkan (audit)
+  cancelledAt: text("cancelled_at"),
   createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),

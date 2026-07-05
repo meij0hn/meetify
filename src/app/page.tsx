@@ -18,28 +18,35 @@ import type { BookingDTO, RoomDTO, UserDTO } from "@/lib/types";
 
 export default function DashboardPage() {
   const today = format(new Date(), "yyyy-MM-dd");
+  const [date, setDate] = useState(today);
   const [rooms, setRooms] = useState<RoomDTO[]>([]);
   const [users, setUsers] = useState<UserDTO[]>([]);
   const [bookings, setBookings] = useState<BookingDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [defaultRoomId, setDefaultRoomId] = useState<number | undefined>();
 
   const load = useCallback(async () => {
-    const [r, u, b] = await Promise.all([
-      fetch("/api/rooms").then((x) => x.json() as Promise<RoomDTO[]>),
-      fetch("/api/users").then((x) => x.json() as Promise<UserDTO[]>),
-      fetch(`/api/bookings?date=${today}`).then(
-        (x) => x.json() as Promise<BookingDTO[]>,
-      ),
-    ]);
-    setRooms(r);
-    setUsers(u);
-    setBookings(b);
-    setLoading(false);
-  }, [today]);
+    setRefreshing(true);
+    try {
+      const [r, u, b] = await Promise.all([
+        fetch("/api/rooms").then((x) => x.json() as Promise<RoomDTO[]>),
+        fetch("/api/users").then((x) => x.json() as Promise<UserDTO[]>),
+        fetch(`/api/bookings?date=${date}`).then(
+          (x) => x.json() as Promise<BookingDTO[]>,
+        ),
+      ]);
+      setRooms(r);
+      setUsers(u);
+      setBookings(b);
+      setLoading(false);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [date]);
 
   useEffect(() => {
     load();
@@ -59,7 +66,11 @@ export default function DashboardPage() {
 
   const stats = [
     { label: "Total Ruangan", value: rooms.length, icon: DoorIcon },
-    { label: "Booking Hari Ini", value: bookings.length, icon: CalendarIcon },
+    {
+      label: date === today ? "Booking Hari Ini" : "Booking Tanggal Ini",
+      value: bookings.length,
+      icon: CalendarIcon,
+    },
     { label: "Sedang Berlangsung", value: ongoingCount, icon: ClockIcon },
   ];
 
@@ -98,7 +109,13 @@ export default function DashboardPage() {
       {/* Timeline */}
       {!loading && rooms.length > 0 && (
         <div className="mb-6">
-          <ScheduleTimeline rooms={rooms} bookings={bookings} />
+          <ScheduleTimeline
+            rooms={rooms}
+            bookings={bookings}
+            date={date}
+            onDateChange={setDate}
+            loading={refreshing}
+          />
         </div>
       )}
 
@@ -134,10 +151,14 @@ export default function DashboardPage() {
         rooms={rooms}
         users={users}
         defaultRoomId={defaultRoomId}
-        defaultDate={today}
+        defaultDate={date}
       />
 
-      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} />
+      <ShareDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        date={date}
+      />
     </div>
   );
 }

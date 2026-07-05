@@ -7,7 +7,7 @@ import {
   Transition,
   TransitionChild,
 } from "@headlessui/react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { Button } from "./ui";
 import { AlertTriangleIcon } from "./icons";
 
@@ -20,6 +20,8 @@ type Props = {
   cancelLabel?: string;
   /** tampilkan tombol konfirmasi sebagai aksi berbahaya (merah) */
   danger?: boolean;
+  /** konten tambahan (mis. input alasan) di bawah deskripsi */
+  children?: ReactNode;
   onConfirm: () => void | Promise<void>;
   onClose: () => void;
 };
@@ -31,6 +33,7 @@ export function ConfirmDialog({
   confirmLabel = "Hapus",
   cancelLabel = "Batal",
   danger = true,
+  children,
   onConfirm,
   onClose,
 }: Props) {
@@ -102,6 +105,7 @@ export function ConfirmDialog({
                   {description && (
                     <p className="mt-1 text-sm text-muted">{description}</p>
                   )}
+                  {children && <div className="mt-3">{children}</div>}
                 </div>
               </div>
 
